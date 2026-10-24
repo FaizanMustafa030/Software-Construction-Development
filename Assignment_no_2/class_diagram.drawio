@@ -1,0 +1,82 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Class Diagram" id="shopping-class-diagram">
+    <mxGraphModel dx="1420" dy="1650" grid="1" gridSize="10" page="1" pageWidth="1420" pageHeight="1650" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Product" value="Product  (abstract)&#10;name, price&#10;get_price()" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#EDF0F3;strokeColor=#222222;fontFamily=Helvetica;fontSize=27;align=left;verticalAlign=middle;spacing=18;" vertex="1" parent="1">
+          <mxGeometry x="60" y="80" width="500" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="PhysicalProduct" value="PhysicalProduct&#10;shipping_fee&#10;get_price()" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#EDF0F3;strokeColor=#222222;fontFamily=Helvetica;fontSize=27;align=left;verticalAlign=middle;spacing=18;" vertex="1" parent="1">
+          <mxGeometry x="830" y="30" width="530" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="DigitalProduct" value="DigitalProduct&#10;get_price()" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#EDF0F3;strokeColor=#222222;fontFamily=Helvetica;fontSize=27;align=left;verticalAlign=middle;spacing=18;" vertex="1" parent="1">
+          <mxGeometry x="830" y="290" width="530" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="OrderItem" value="OrderItem&#10;product, quantity&#10;subtotal()" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#EDF0F3;strokeColor=#222222;fontFamily=Helvetica;fontSize=27;align=left;verticalAlign=middle;spacing=18;" vertex="1" parent="1">
+          <mxGeometry x="60" y="590" width="500" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="Order" value="Order&#10;order_id, customer_name&#10;items, paid&#10;add_product(), total()&#10;show_summary()" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#EDF0F3;strokeColor=#222222;fontFamily=Helvetica;fontSize=27;align=left;verticalAlign=middle;spacing=18;" vertex="1" parent="1">
+          <mxGeometry x="830" y="560" width="530" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="PaymentMethod" value="PaymentMethod  (abstract)&#10;pay(amount)" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#EDF0F3;strokeColor=#222222;fontFamily=Helvetica;fontSize=27;align=left;verticalAlign=middle;spacing=18;" vertex="1" parent="1">
+          <mxGeometry x="60" y="980" width="500" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="Checkout" value="Checkout&#10;order, payment_method&#10;process()" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#EDF0F3;strokeColor=#222222;fontFamily=Helvetica;fontSize=27;align=left;verticalAlign=middle;spacing=18;" vertex="1" parent="1">
+          <mxGeometry x="830" y="980" width="530" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="CardPayment" value="CardPayment&#10;last_four&#10;pay(amount)" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#EDF0F3;strokeColor=#222222;fontFamily=Helvetica;fontSize=27;align=left;verticalAlign=middle;spacing=18;" vertex="1" parent="1">
+          <mxGeometry x="60" y="1350" width="530" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="CashPayment" value="CashPayment&#10;cash_given&#10;pay(amount)" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#EDF0F3;strokeColor=#222222;fontFamily=Helvetica;fontSize=27;align=left;verticalAlign=middle;spacing=18;" vertex="1" parent="1">
+          <mxGeometry x="830" y="1350" width="530" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="edge0" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeWidth=2;fontSize=24;endArrow=block;endFill=0;" edge="1" parent="1" source="PhysicalProduct" target="Product">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="690" y="130" />
+              <mxPoint x="690" y="170" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeWidth=2;fontSize=24;endArrow=block;endFill=0;" edge="1" parent="1" source="DigitalProduct" target="Product">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="690" y="360" />
+              <mxPoint x="690" y="170" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge2" value="references 1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeWidth=2;fontSize=24;endArrow=open;endFill=0;" edge="1" parent="1" source="OrderItem" target="Product">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge3" value="owns 0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeWidth=2;fontSize=24;endArrow=none;startArrow=diamond;startFill=1;" edge="1" parent="1" source="Order" target="OrderItem">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge4" value="uses 1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeWidth=2;fontSize=24;endArrow=open;endFill=0;" edge="1" parent="1" source="Checkout" target="Order">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge5" value="uses 1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeWidth=2;fontSize=24;endArrow=open;endFill=0;" edge="1" parent="1" source="Checkout" target="PaymentMethod">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeWidth=2;fontSize=24;endArrow=block;endFill=0;" edge="1" parent="1" source="CardPayment" target="PaymentMethod">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="1250" />
+              <mxPoint x="310" y="1250" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;strokeWidth=2;fontSize=24;endArrow=block;endFill=0;" edge="1" parent="1" source="CashPayment" target="PaymentMethod">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1095" y="1250" />
+              <mxPoint x="310" y="1250" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,12 +1,9 @@
 def calculate_total(marks):
-    total = sum(marks)
-    return total
+    return sum(marks)
 
 
 def calculate_average(marks):
-    total = calculate_total(marks)
-    average = total / len(marks)
-    return average
+    return calculate_total(marks) / len(marks)
 
 
 def calculate_grade(average):

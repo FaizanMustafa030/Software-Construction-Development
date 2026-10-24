@@ -10,13 +10,13 @@ def main():
 
     for i in range(3):
         while True:
-            mark = float(input("Enter marks for subject " + str(i + 1) + ": "))
+            mark = float(input(f"Enter marks for subject {i + 1}: "))
 
             if validate_mark(mark):
                 marks.append(mark)
                 break
-            else:
-                print("Invalid marks. Enter 0-100.")
+
+            print("Invalid marks. Enter 0-100.")
 
     total = calculate_total(marks)
     average = calculate_average(marks)
@@ -25,4 +25,5 @@ def main():
     display_result(name, total, average, grade)
 
 
-main()
+if __name__ == "__main__":
+    main()

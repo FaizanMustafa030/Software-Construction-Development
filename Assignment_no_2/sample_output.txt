@@ -1,0 +1,19 @@
+ONLINE SHOPPING DEMO - simulated payments only
+
+CASE 1 - CARD PAYMENT
+Order: ORD-101 | Customer: Faizan Mustafa
+1 x Keyboard: PKR 2700.00
+1 x Python E-book: PKR 800.00
+Total amount: PKR 3500.00
+Demo card **** 4242: PKR 3500.00
+Simulated card payment approved.
+Checkout completed. Order status: PAID
+
+CASE 2 - CASH PAYMENT
+Order: ORD-102 | Customer: Faizan Mustafa
+1 x Keyboard: PKR 2700.00
+1 x Python E-book: PKR 800.00
+Total amount: PKR 3500.00
+Cash received: PKR 4000.00
+Change returned: PKR 500.00
+Checkout completed. Order status: PAID
