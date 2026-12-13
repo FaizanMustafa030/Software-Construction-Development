@@ -1,15 +1,15 @@
 # Student Performance Analyzer
 
-Student Performance Analyzer is a Python terminal application that calculates and displays a student's results in three subjects. The project grows incrementally with the weekly lectures.
+Student Performance Analyzer is a Python terminal application that calculates results in three subjects and compares the performance of students in the same session. The project grows incrementally with the weekly lectures.
 
 ## Course information
 
 - **Course** — Software Construction and Development
 - **University** — Superior University Gold Campus
 - **Instructor** — Mr. Muhammad Qasim
-- **Current version** — Week 4 (v0.4)
-- **Week 4 topic** — Modularity and Separation of Concerns
-- **Reference** — *Code Complete*, 2nd Edition, Chapter 5, “Design in Construction”
+- **Current version** — Week 5 (v0.5)
+- **Week 5 topic** — Classes and Objects
+- **Reference** — *Code Complete*, 2nd Edition, Chapter 6, “Working Classes”
 
 ## Group members
 
@@ -20,11 +20,13 @@ Student Performance Analyzer is a Python terminal application that calculates an
 
 ## Current features
 
-- Displays the application heading and prompts for the student's name and ID.
+- Uses a repeating menu to add students and find results by student ID. Each ID can appear once per session.
 - Accepts marks from 0 to 100 for Python, Database, and Software Engineering.
 - Displays an invalid marks message when an entry is out of range or has an invalid format.
 - Shows each subject mark, the total out of 300, the average, and the percentage.
 - Adds a letter grade and GPA based on the overall percentage. Numeric results are displayed to two decimal places.
+- Lists students and shows their strongest and weakest subjects and subject-level pass status.
+- Compares two students, calculates the class average, identifies all highest and lowest performers, and ranks the class.
 
 ## Week 2 software construction concepts
 
@@ -95,26 +97,63 @@ Student-Performance-Analyzer/
 ├── input_handler.py
 ├── validation.py
 ├── reports.py
+├── student.py
+├── analysis.py
 ├── README.md
 └── .gitignore
 ```
 
 | Module | Responsibility | Direct project imports |
 | --- | --- | --- |
-| `main.py` | Prints the heading and invalid-marks message, and coordinates input, validation, calculations, grading, and reporting. | `calculations`, `config`, `grading`, `input_handler`, `reports`, `validation` |
-| `config.py` | Defines the subjects, mark limits, and provisional grading scale. | None |
+| `main.py` | Runs the menu, manages the current student list, and coordinates requests and reports. | `analysis`, `config`, `input_handler`, `reports`, `student`, `validation` |
+| `config.py` | Defines the subjects, mark limits, provisional grading scale, and subject pass mark. | None |
 | `calculations.py` | Returns the total, average, and percentage from the supplied values. | None |
 | `grading.py` | Maps the overall percentage to a letter grade and GPA through one private lookup. | `config` |
 | `input_handler.py` | Reads the student's name, ID, and marks. Stores `None` for a malformed mark. | `config` |
 | `validation.py` | Uses guard clauses to check the mark count, numeric type, and range. | `config` |
-| `reports.py` | Formats and prints the supplied student result. | `config` |
+| `reports.py` | Formats and prints individual results, comparisons, and class reports. | `config` |
+| `student.py` | Stores one student's state and provides methods for their academic results. | `calculations`, `config`, `grading` |
+| `analysis.py` | Returns class averages, highest and lowest performers, competition rankings, and comparison data. | `calculations` |
 
 ## Week 4 software construction concepts
+
+Week 4 covered Modularity and Separation of Concerns and used *Code Complete*, 2nd Edition, Chapter 5, “Design in Construction”.
 
 - Each module groups related work. `input_handler.py` reads marks, `validation.py` checks them, and `reports.py` formats the completed result. This separation lets a change to the report layout stay in the reporting module.
 - `calculations.py` uses its parameters and can be reused on its own. Other supporting modules import the constants they need from `config.py`. The subject list and grading scale each have one home.
 - `grading.py` exposes `calculate_grade()` and `calculate_gpa()`. Its private `_lookup_grade_and_gpa()` helper applies the shared table for both functions.
 - `main.py` explicitly imports the functions it calls and uses the entry-point guard to start the workflow. The dependency direction keeps imports acyclic and allows each supporting module to be imported independently.
+
+## Week 5 software construction concepts
+
+The `Student` class represents one student's academic record. The constructor `__init__(self, student_id, name, marks)` receives a list of marks in subject order that has already passed `validate_marks()`. It stores `_student_id`, `_name`, and its own copy of `_marks` on `self`, the particular object on which a method is called. The leading underscores mark these attributes as internal by convention.
+
+| Public methods | Responsibility |
+| --- | --- |
+| `get_student_id()`, `get_name()`, `get_marks()` | Return student information. `get_marks()` returns a copy. |
+| `calculate_total()`, `calculate_average()`, `calculate_percentage()` | Reuse the existing calculation functions for the student's marks. |
+| `calculate_grade()`, `calculate_gpa()` | Reuse the grading functions with the student's overall percentage. |
+| `get_strongest_subjects()`, `get_weakest_subjects()` | Return every tied subject name in the original subject order. |
+| `get_pass_status()` | Returns `True` when every subject meets the pass mark and `False` otherwise. |
+
+Each `Student` owns an independent marks list, even when two objects receive the same list. The copies at construction and access keep both objects' marks intact in this example.
+
+```python
+from student import Student
+
+original_marks = [85, 90, 80]
+first = Student("S005", "Copy Example A", original_marks)
+second = Student("S006", "Copy Example B", original_marks)
+
+original_marks[0] = 0
+marks_from_first = first.get_marks()
+marks_from_first[1] = 0
+
+print(first.get_marks())   # [85, 90, 80]
+print(second.get_marks())  # [85, 90, 80]
+```
+
+The menu manages the list of objects. Student methods handle individual results, analysis functions return class data, and report functions present the results in the terminal.
 
 ## Provisional grading scale
 
@@ -132,6 +171,10 @@ This is the project's provisional scale. Its alignment with the university's gra
 | 50 to below 55 | D | 1.00 |
 | Below 50 | F | 0.00 |
 
+### Provisional subject-level pass policy
+
+A student passes when every subject mark is **50 or above**. This is a provisional project rule whose alignment with the university's policy is unverified. The overall letter grade and the subject-level pass status are separate measures. For example, marks of `40, 50, 60` yield an overall grade of D and a subject-level status of Fail.
+
 ## Run the application
 
 Open a terminal in the project folder with Python 3 available and run the following command.
@@ -140,7 +183,37 @@ Open a terminal in the project folder with Python 3 available and run the follow
 python main.py
 ```
 
-Enter the student's name and ID, followed by one mark for each subject. Enter whole numbers or use a decimal point for fractional marks.
+| Option | Action |
+| --- | --- |
+| 1 | Add a student by entering a name, a unique ID, and three marks. |
+| 2 | View one student's detailed result by ID. |
+| 3 | List all students with their overall percentages. |
+| 4 | View a student's strongest and weakest subjects and pass status by ID. |
+| 5 | Compare two different IDs and show the percentage-point gap. |
+| 6 | View the class average and all highest and lowest performers. |
+| 7 | View student rankings from highest to lowest. |
+| 0 | Exit the application. |
+
+Enter whole numbers or use a decimal point for fractional marks. An invalid mark returns you to the menu so you can try adding the student again.
+
+Class averages use the students' overall percentages. Comparisons and rankings use percentages before rounding for display. Equal percentages share a competition rank, so a class with two students tied for first has ranks `1, 1, 3`.
+
+## Week 5 verification
+
+The three fictional records produced these results in both direct method calls and a terminal session.
+
+| Student | Marks | Total | Average | Percentage | Grade / GPA | Strongest | Weakest | Status |
+| --- | --- | ---: | ---: | ---: | --- | --- | --- | --- |
+| S001, Sample Student A | 85, 90, 80 | 255.00 | 85.00 | 85.00% | A / 4.00 | Database | Software Engineering | Pass |
+| S002, Sample Student B | 70, 75, 80 | 225.00 | 75.00 | 75.00% | B+ / 3.33 | Software Engineering | Python | Pass |
+| S003, Sample Student C | 40, 50, 60 | 150.00 | 50.00 | 50.00% | D / 1.00 | Software Engineering | Python | Fail |
+
+- The class average was `70.00%`. S001 was highest, S003 was lowest, and the ranks were S001, S002, S003. Comparing S002 with S001 showed S001 ahead by `10.00` percentage points.
+- Tied highs and lows included every matching student. The terminal showed ranks `1, 1, 3` and a comparison gap of `0.00` for equal percentages. A separate check confirmed that `84.999%` ranks below `85%` even when both display as `85.00%`. Tied subject names appeared in subject order.
+- Empty menu requests, unknown and duplicate IDs, invalid marks, invalid menu choices, and same-student comparisons displayed feedback and returned to the menu. Option `0` printed `Goodbye.` and exited with status `0`.
+- Changing the original marks list and a returned copy left both independently constructed objects' stored marks intact. A student with `[50, 50, 50]` passed.
+- All 18 grading cutoff and endpoint checks matched the Week 4 version (`3852808`). Four individual result reports also matched Week 4 exactly, including the report for marks of `84.999` in all subjects.
+- All nine modules imported in separate Python processes with closed input and empty output. The import graph was acyclic.
 
 ## Week 4 regression testing
 
@@ -168,7 +241,7 @@ The other seven cases each displayed `Invalid marks. Enter a number from 0 to 10
 
 ## Known limitations
 
-- Each run handles one student. If a mark is invalid, start a new run to enter it again.
-- The program accepts the student name and ID as text without checking whether they are blank or follow a specific format.
-- Results are displayed in the terminal and are discarded when the program ends.
-- GPA is a mapping from the overall percentage. It does not account for course credit hours.
+- Student records are held in memory and discarded when the program ends.
+- Names and IDs accept blank text. IDs are matched exactly and case-sensitively after trimming surrounding whitespace.
+- GPA is mapped from the overall percentage without credit-hour weighting.
+- Two close percentages can display the same value while receiving different ranks.

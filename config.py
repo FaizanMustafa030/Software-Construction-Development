@@ -3,6 +3,8 @@
 SUBJECTS = ("Python", "Database", "Software Engineering")
 MAXIMUM_SUBJECT_MARKS = 100
 MAXIMUM_TOTAL_MARKS = MAXIMUM_SUBJECT_MARKS * len(SUBJECTS)
+# Provisional project policy. Each subject must meet this mark to pass.
+PASS_MARK = 50
 
 # Minimum percentage, letter grade, and GPA, ordered from highest to lowest.
 GRADING_SCALE = (
