@@ -1,5 +1,5 @@
 # Student Performance Analyzer
-# Week 2 (v0.2)
+# Week 3 (v0.3)
 
 SUBJECTS = ("Python", "Database", "Software Engineering")
 MAXIMUM_SUBJECT_MARKS = 100
@@ -32,7 +32,9 @@ def get_marks():
     marks = []
     for subject in SUBJECTS:
         mark_text = input(f"{subject}: ").strip()
-        if mark_text.replace(".", "", 1).isdecimal():
+        # Ignore one decimal point for the format check and keep it for conversion.
+        has_valid_number_format = mark_text.replace(".", "", 1).isdecimal()
+        if has_valid_number_format:
             marks.append(float(mark_text))
         else:
             marks.append(None)
@@ -43,9 +45,16 @@ def validate_marks(marks):
     """Check that each subject has a numeric mark in the allowed range."""
     if len(marks) != len(SUBJECTS):
         return False
+
     for mark in marks:
-        if type(mark) not in (int, float) or not 0 <= mark <= MAXIMUM_SUBJECT_MARKS:
+        is_numeric = type(mark) in (int, float)
+        if not is_numeric:
             return False
+
+        is_within_range = 0 <= mark <= MAXIMUM_SUBJECT_MARKS
+        if not is_within_range:
+            return False
+
     return True
 
 
@@ -80,7 +89,13 @@ def calculate_gpa(percentage):
 
 
 def display_result(
-    student_details, marks, total_marks, average_marks, percentage, grade, gpa
+    student_details,
+    marks,
+    total_marks,
+    average_marks,
+    percentage,
+    grade,
+    gpa,
 ):
     student_name, student_id = student_details
     print("\nStudent Result")
@@ -88,8 +103,10 @@ def display_result(
     print(f"Name: {student_name}")
     print(f"Student ID: {student_id}")
     print()
+
     for subject, mark in zip(SUBJECTS, marks):
         print(f"{subject}: {mark:.2f} / {MAXIMUM_SUBJECT_MARKS}")
+
     print("-" * 36)
     print(f"Total marks: {total_marks:.2f} / {MAXIMUM_TOTAL_MARKS}")
     print(f"Average marks: {average_marks:.2f} / {MAXIMUM_SUBJECT_MARKS}")
@@ -107,7 +124,10 @@ def main():
     student_details = get_student_details()
     marks = get_marks()
     if not validate_marks(marks):
-        print(f"\nInvalid marks. Enter a number from 0 to {MAXIMUM_SUBJECT_MARKS} for each subject.")
+        print(
+            f"\nInvalid marks. Enter a number from 0 to {MAXIMUM_SUBJECT_MARKS} "
+            "for each subject."
+        )
         return
 
     total_marks = calculate_total(marks)
@@ -115,7 +135,15 @@ def main():
     percentage = calculate_percentage(total_marks, MAXIMUM_TOTAL_MARKS)
     grade = calculate_grade(percentage)
     gpa = calculate_gpa(percentage)
-    display_result(student_details, marks, total_marks, average_marks, percentage, grade, gpa)
+    display_result(
+        student_details,
+        marks,
+        total_marks,
+        average_marks,
+        percentage,
+        grade,
+        gpa,
+    )
 
 
 if __name__ == "__main__":

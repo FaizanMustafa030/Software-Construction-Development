@@ -7,9 +7,9 @@ Student Performance Analyzer is a Python terminal application that calculates an
 - **Course** — Software Construction and Development
 - **University** — Superior University Gold Campus
 - **Instructor** — Mr. Muhammad Qasim
-- **Current version** — Week 2 (v0.2)
-- **Week 2 topic** — Writing Good Functions
-- **Reference** — *Code Complete*, 2nd Edition, Chapter 7, “High-Quality Routines”
+- **Current version** — Week 3 (v0.3)
+- **Week 3 topic** — Writing Understandable Code
+- **Reference** — *Code Complete*, 2nd Edition, Chapter 19, “General Control Issues”
 
 ## Group members
 
@@ -28,10 +28,59 @@ Student Performance Analyzer is a Python terminal application that calculates an
 
 ## Week 2 software construction concepts
 
+Week 2 covered Writing Good Functions and used *Code Complete*, 2nd Edition, Chapter 7, “High-Quality Routines”.
+
 - Each function has one primary responsibility and uses clear names for its inputs and return values.
 - Calculation functions receive explicit inputs and return values. Terminal input and output happen in separate functions.
 - A list stores marks in subject order. Both grade and GPA use one shared grading scale.
 - `main()` coordinates the workflow. The main entry-point guard allows the functions to be imported without prompting for input.
+
+## Week 3 software construction concepts
+
+- `validate_marks()` uses named Boolean values and separate guard clauses for numeric type and range. The type guard returns before a malformed value can reach the numeric comparison. The mark-count guard also returns early.
+- `get_marks()` names the format check and explains why it ignores one decimal point while checking the text. Conversion still uses the original mark text.
+- `_lookup_grade_and_gpa()` uses short-circuit evaluation. The `None` fallback row matches before Python attempts a numeric comparison.
+- `main()` returns after printing the invalid-marks message. The successful path runs without another level of indentation. The result call and its parameter list put one value per line, and blank lines in `display_result()` make the output sections easier to find in the source.
+- The refactoring preserves accepted input, validation, the grading table, and the exact terminal messages and formatting.
+
+### Before and after
+
+Week 2 combined the numeric-type and range checks in one expression.
+
+```python
+    for mark in marks:
+        if type(mark) not in (int, float) or not 0 <= mark <= MAXIMUM_SUBJECT_MARKS:
+            return False
+```
+
+Week 3 gives each check its own name and guard clause.
+
+```python
+    for mark in marks:
+        is_numeric = type(mark) in (int, float)
+        if not is_numeric:
+            return False
+
+        is_within_range = 0 <= mark <= MAXIMUM_SUBJECT_MARKS
+        if not is_within_range:
+            return False
+```
+
+Week 2 checked the mark text directly in the condition.
+
+```python
+        if mark_text.replace(".", "", 1).isdecimal():
+            marks.append(float(mark_text))
+```
+
+Week 3 names the format check and explains the use of the decimal point.
+
+```python
+        # Ignore one decimal point for the format check and keep it for conversion.
+        has_valid_number_format = mark_text.replace(".", "", 1).isdecimal()
+        if has_valid_number_format:
+            marks.append(float(mark_text))
+```
 
 ## Function responsibilities
 
@@ -74,6 +123,24 @@ python main.py
 ```
 
 Enter the student's name and ID, followed by one mark for each subject. Enter whole numbers or use a decimal point for fractional marks.
+
+## Manual regression testing
+
+The Week 3 terminal output and exit status matched the committed Week 2 version (`f979703`) for all 17 cases run, including the 10 requested cases.
+
+| Marks | Total | Average | Percentage | Grade | GPA |
+| --- | ---: | ---: | ---: | --- | ---: |
+| 85, 90, 80 | 255.00 | 85.00 | 85.00% | A | 4.00 |
+| 75, 80, 85 | 240.00 | 80.00 | 80.00% | A- | 3.67 |
+| 60, 65, 70 | 195.00 | 65.00 | 65.00% | B- | 2.67 |
+| 40, 45, 50 | 135.00 | 45.00 | 45.00% | F | 0.00 |
+| 100, 100, 100 | 300.00 | 100.00 | 100.00% | A | 4.00 |
+| 0, 0, 0 | 0.00 | 0.00 | 0.00% | F | 0.00 |
+| 85.5, 90.25, 80.25 | 256.00 | 85.33 | 85.33% | A | 4.00 |
+
+The inputs `110, 80, 90`, `-5, 70, 80`, and `85, ninety, 80` each displayed `Invalid marks. Enter a number from 0 to 100 for each subject.`
+
+Direct calls to `calculate_grade()` and `calculate_gpa()` returned matching results at 0%, 100%, every cutoff from 50% through 85%, and 0.01 percentage points below each cutoff. All 11 direct validation checks also matched, covering the mark count, numeric type, and allowed range.
 
 ## Known limitations
 
