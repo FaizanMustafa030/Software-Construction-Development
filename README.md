@@ -7,9 +7,9 @@ Student Performance Analyzer is a Python terminal application that calculates an
 - **Course** — Software Construction and Development
 - **University** — Superior University Gold Campus
 - **Instructor** — Mr. Muhammad Qasim
-- **Current version** — Week 3 (v0.3)
-- **Week 3 topic** — Writing Understandable Code
-- **Reference** — *Code Complete*, 2nd Edition, Chapter 19, “General Control Issues”
+- **Current version** — Week 4 (v0.4)
+- **Week 4 topic** — Modularity and Separation of Concerns
+- **Reference** — *Code Complete*, 2nd Edition, Chapter 5, “Design in Construction”
 
 ## Group members
 
@@ -36,6 +36,8 @@ Week 2 covered Writing Good Functions and used *Code Complete*, 2nd Edition, Cha
 - `main()` coordinates the workflow. The main entry-point guard allows the functions to be imported without prompting for input.
 
 ## Week 3 software construction concepts
+
+Week 3 covered Writing Understandable Code and used *Code Complete*, 2nd Edition, Chapter 19, “General Control Issues”.
 
 - `validate_marks()` uses named Boolean values and separate guard clauses for numeric type and range. The type guard returns before a malformed value can reach the numeric comparison. The mark-count guard also returns early.
 - `get_marks()` names the format check and explains why it ignores one decimal point while checking the text. Conversion still uses the original mark text.
@@ -82,21 +84,37 @@ Week 3 names the format check and explains the use of the decimal point.
             marks.append(float(mark_text))
 ```
 
-## Function responsibilities
+## Project structure
 
-| Function | Responsibility |
-| --- | --- |
-| `get_student_details()` | Reads the student's name and ID. |
-| `get_marks()` | Prompts for each subject mark and returns a list with `None` for any invalid number format. |
-| `validate_marks(marks)` | Checks that the list contains one numeric mark per subject and each mark is from 0 to 100. |
-| `calculate_total(marks)` | Returns the sum of the marks. |
-| `calculate_average(marks)` | Returns the mean of the marks. |
-| `calculate_percentage(total_marks, maximum_total_marks)` | Returns the total as a percentage of the maximum. |
-| `calculate_grade(percentage)` | Returns the letter grade for the overall percentage. |
-| `calculate_gpa(percentage)` | Returns the GPA for the overall percentage. |
-| `_lookup_grade_and_gpa(percentage)` | Finds the matching grade and GPA in the shared scale. |
-| `display_result(...)` | Formats and prints the student result. |
-| `main()` | Coordinates input, validation, calculations, and output. |
+```text
+Student-Performance-Analyzer/
+├── main.py
+├── config.py
+├── calculations.py
+├── grading.py
+├── input_handler.py
+├── validation.py
+├── reports.py
+├── README.md
+└── .gitignore
+```
+
+| Module | Responsibility | Direct project imports |
+| --- | --- | --- |
+| `main.py` | Prints the heading and invalid-marks message, and coordinates input, validation, calculations, grading, and reporting. | `calculations`, `config`, `grading`, `input_handler`, `reports`, `validation` |
+| `config.py` | Defines the subjects, mark limits, and provisional grading scale. | None |
+| `calculations.py` | Returns the total, average, and percentage from the supplied values. | None |
+| `grading.py` | Maps the overall percentage to a letter grade and GPA through one private lookup. | `config` |
+| `input_handler.py` | Reads the student's name, ID, and marks. Stores `None` for a malformed mark. | `config` |
+| `validation.py` | Uses guard clauses to check the mark count, numeric type, and range. | `config` |
+| `reports.py` | Formats and prints the supplied student result. | `config` |
+
+## Week 4 software construction concepts
+
+- Each module groups related work. `input_handler.py` reads marks, `validation.py` checks them, and `reports.py` formats the completed result. This separation lets a change to the report layout stay in the reporting module.
+- `calculations.py` uses its parameters and can be reused on its own. Other supporting modules import the constants they need from `config.py`. The subject list and grading scale each have one home.
+- `grading.py` exposes `calculate_grade()` and `calculate_gpa()`. Its private `_lookup_grade_and_gpa()` helper applies the shared table for both functions.
+- `main.py` explicitly imports the functions it calls and uses the entry-point guard to start the workflow. The dependency direction keeps imports acyclic and allows each supporting module to be imported independently.
 
 ## Provisional grading scale
 
@@ -124,9 +142,9 @@ python main.py
 
 Enter the student's name and ID, followed by one mark for each subject. Enter whole numbers or use a decimal point for fractional marks.
 
-## Manual regression testing
+## Week 4 regression testing
 
-The Week 3 terminal output and exit status matched the committed Week 2 version (`f979703`) for all 17 cases run, including the 10 requested cases.
+The modular app matched the terminal output of the committed Week 3 version (`a1b0ee2`) byte for byte across all 17 prior cases. Both versions exited with status 0 in each case. A separate `python main.py` run with `85, 90, 80` displayed a total of 255.00, 85.00%, grade A, and GPA 4.00.
 
 | Marks | Total | Average | Percentage | Grade | GPA |
 | --- | ---: | ---: | ---: | --- | ---: |
@@ -137,10 +155,16 @@ The Week 3 terminal output and exit status matched the committed Week 2 version 
 | 100, 100, 100 | 300.00 | 100.00 | 100.00% | A | 4.00 |
 | 0, 0, 0 | 0.00 | 0.00 | 0.00% | F | 0.00 |
 | 85.5, 90.25, 80.25 | 256.00 | 85.33 | 85.33% | A | 4.00 |
+| 84.999, 84.999, 84.999 | 255.00 | 85.00 | 85.00% | A- | 3.67 |
+| `.5` with surrounding spaces, `85.`, `90.25` | 175.75 | 58.58 | 58.58% | C | 2.00 |
+| `٨٥`, 90, 80 | 255.00 | 85.00 | 85.00% | A | 4.00 |
 
-The inputs `110, 80, 90`, `-5, 70, 80`, and `85, ninety, 80` each displayed `Invalid marks. Enter a number from 0 to 100 for each subject.`
+The other seven cases each displayed `Invalid marks. Enter a number from 0 to 100 for each subject.` They used `110, 80, 90`, `-5, 70, 80`, `85, ninety, 80`, `85, [blank], 80`, `85, 90, 8.0.5`, `+85, 90, 80`, and `8.5e1, 90, 80`.
 
-Direct calls to `calculate_grade()` and `calculate_gpa()` returned matching results at 0%, 100%, every cutoff from 50% through 85%, and 0.01 percentage points below each cutoff. All 11 direct validation checks also matched, covering the mark count, numeric type, and allowed range.
+- All 18 direct grade and GPA checks matched Week 3. These covered 0%, 100%, every cutoff from 50% through 85%, and 0.01 percentage points below each cutoff.
+- All 11 direct validation checks matched. `[0, 75.5, 100]` returned `True`. The wrong-length lists, malformed values, out-of-range marks, NaN, and infinity returned `False`.
+- All seven modules imported in fresh Python processes with closed input and empty output. The import graph was acyclic, and the 11 function definitions matched Week 3 structurally.
+- In an isolated calculation import, marks `85.5, 90.25, 80.25` gave a total of 256.0 and an average of `256.0 / 3`. A total of 200 out of 400 gave 50.0%.
 
 ## Known limitations
 
