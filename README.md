@@ -7,8 +7,9 @@ Student Performance Analyzer is a Python terminal application that calculates re
 - **Course** — Software Construction and Development
 - **University** — Superior University Gold Campus
 - **Instructor** — Mr. Muhammad Qasim
-- **Current version** — Week 6 (v0.6)
-- **Week 6 topic** — Abstraction and Polymorphism
+- **Current version** — Week 7 (v0.7)
+- **Week 7 topic** — Defensive Programming and Input Validation
+- **Reference** — *Code Complete*, 2nd Edition, Chapter 8
 
 ## Group members
 
@@ -21,7 +22,8 @@ Student Performance Analyzer is a Python terminal application that calculates re
 
 - Uses a repeating menu to add students and find results by student ID. Each ID can appear once per session.
 - Accepts marks from 0 to 100 for Python, Database, and Software Engineering.
-- Displays an invalid marks message when an entry is out of range or has an invalid format.
+- Retries invalid names, IDs, and individual marks. Registration can be cancelled from any prompt.
+- Stores IDs in uppercase and uses case-insensitive lookup and duplicate detection.
 - Shows each subject mark, the total out of 300, the average, and the percentage.
 - Adds a letter grade and GPA based on the overall percentage. Numeric results are displayed to two decimal places.
 - Lists students and shows their strongest and weakest subjects and subject-level pass status.
@@ -105,14 +107,14 @@ Student-Performance-Analyzer/
 
 | Module | Responsibility | Direct imports |
 | --- | --- | --- |
-| `main.py` | Runs the menu, manages the current student list, and selects reports. | `config`, `input_handler`, `reports`, `student`, `validation` |
+| `main.py` | Runs the menu, coordinates registration and normalized ID lookup, and selects reports. | `input_handler`, `reports`, `student`, `validation` |
 | `config.py` | Defines the subjects, mark limits, provisional grading scale, and subject pass mark. | None |
-| `calculations.py` | Returns the total, average, and percentage from the supplied values. | None |
-| `grading.py` | Maps the overall percentage to a letter grade and GPA through one private lookup. | `config` |
-| `input_handler.py` | Reads the student's name, ID, and marks. Stores `None` for a malformed mark. | `config` |
-| `validation.py` | Uses guard clauses to check the mark count, numeric type, and range. | `config` |
+| `calculations.py` | Calculates totals, averages, and percentages with reusable arithmetic contracts. | `collections.abc`, `math` (standard library) |
+| `grading.py` | Checks the percentage contract and maps the value to a letter grade and GPA through one private lookup. | `config` |
+| `input_handler.py` | Validates registration input, retries invalid fields, and handles cancellation. | `config`, `validation` |
+| `validation.py` | Checks the range, type, presence, and format of student data and normalizes valid IDs. | `unicodedata` (standard library), `config` |
 | `reports.py` | Defines the `Report` interface and its concrete generators. `display_report()` prints the returned text. | `abc` (standard library), `analysis`, `config` |
-| `student.py` | Stores one student's state and provides methods for their academic results. | `calculations`, `config`, `grading` |
+| `student.py` | Checks construction preconditions, copies marks, and provides methods for academic results. | `calculations`, `config`, `grading`, `validation` |
 | `analysis.py` | Returns class averages, highest and lowest performers, competition rankings, and student or class comparison data. | `calculations` |
 
 ## Week 4 software construction concepts
@@ -185,6 +187,45 @@ for report in (StudentReport(student), ClassReport([student])):
 
 A `StudentReport` is a `Report` through inheritance. It has a `Student` through composition because the constructor receives and stores that student. Collection reports make a shallow copy of the supplied collection and read the shared `Student` objects through their public methods. This keeps formatting in the report module, academic results in the student and analysis modules, and menu decisions in `main.py`.
 
+## Week 7 defensive programming
+
+Validation checks external input before the application creates a `Student`. Each rejected entry gets feedback at the prompt it came from. Registration appends the record only after the details and all three marks are accepted and the ID is available.
+
+| Dimension | Rule applied |
+| --- | --- |
+| Type | Names and IDs are strings. Individual marks are exactly `int` or `float`, which excludes Boolean values. The marks collection is a list or tuple. |
+| Presence | Names and IDs require text. The marks collection must contain exactly one value per configured subject. |
+| Format | Names require at least one Unicode letter and allow combining accents, spaces, hyphens, apostrophes, periods, and middle dots. Control characters, digits, and other unsupported symbols are rejected. IDs use ASCII letters and digits, with single hyphens allowed between groups. |
+| Range | Each mark must be between 0 and 100 inclusive. NaN, infinities, and values outside the interval are rejected. |
+
+`validate_student_name()`, `validate_student_id()`, `validate_mark()`, and `validate_marks()` return Boolean results. `normalize_student_id()` trims and uppercases a validated ID. Registration and lookup use this form, so `S001` and `s001` identify the same student. `SU92-BSSEM-S24-030` and `S001` both meet the project format. The ID format, grading scale, and pass mark are provisional project policies whose alignment with official university policy is unverified.
+
+### Before and after
+
+Week 6 stored `None` for malformed mark text and rejected the registration after all marks were entered. Week 7 checks the format before conversion, checks the range after conversion, and repeats just the invalid subject prompt. Week 6 compared IDs as entered after trimming. Week 7 validates and normalizes IDs before lookup.
+
+```python
+if not validate_student_id(student_id):
+    return None
+
+student_id = normalize_student_id(student_id)
+```
+
+### Preconditions, postconditions, and assertions
+
+- `Student` expects a valid name and ID and one valid mark per subject in order. Its constructor checks those preconditions and stores a normalized ID and a copy of the marks.
+- `calculate_total()` expects an iterable of finite integers or floats. `calculate_average()` also requires a nonempty numeric collection, and its result must lie between the smallest and largest input values within floating-point tolerance. The same average function works for subject marks and class percentages.
+- `calculate_percentage()` expects a finite total and a positive finite maximum. `Student.calculate_percentage()` checks the student-specific postcondition of 0 to 100. The grading functions require an input within that same interval.
+
+These assertions illustrate a constructor precondition and a percentage postcondition.
+
+```python
+assert validate_marks(marks), "Student requires valid marks for every subject."
+assert 0 <= percentage <= 100, "Student percentage must be between 0 and 100."
+```
+
+Input validation uses ordinary conditions to reject data and guide the user. Assertions signal programming defects in internal calls. Python can disable assertions with `-O`, and the menu still applies the same input checks in that mode.
+
 ## Provisional grading scale
 
 This is the project's provisional scale. Its alignment with the university's grading policy is unverified. GPA is mapped from the overall percentage. The grade and GPA use the percentage before it is rounded for display.
@@ -225,11 +266,26 @@ python main.py
 | 8 | Compare a student's percentage with the class average and show the signed gap. |
 | 0 | Exit the application. |
 
-Enter whole numbers or use a decimal point for fractional marks. An invalid mark returns you to the menu so you can try adding the student again.
+Enter unsigned whole numbers or use a decimal point for fractional marks. An invalid value repeats its field prompt. Type `/cancel` at any name, ID, or mark prompt during registration to return to the menu and discard the incomplete record. The command accepts surrounding whitespace and either letter case. A duplicate ID returns to the menu before marks are requested.
 
 Class averages use the students' overall percentages. Comparisons and rankings use percentages before rounding for display. Equal percentages share a competition rank, so a class with two students tied for first has ranks `1, 1, 3`.
 
 Option 8 uses the full session class, including the selected student. A positive gap means above average, a negative gap means below average, and zero means equal. For an empty collection, `compare_student_with_class()` returns the student's percentage followed by `None` for the average and the gap.
+
+## Week 7 verification
+
+| Check | Accepted | Rejected |
+| --- | --- | --- |
+| Mark boundaries | 0, 1, 49.99, 50, 99.99, 100 | −1, 101 |
+| Mark types and presence | A three-mark list and tuple | `None`, `True`, `False`, numeric text, NaN, both infinities, empty and wrong-length collections, strings and dictionaries as collections |
+| Names | `Alice`, `Sample Student A`, `Zoë 李`, `Anne-Marie O'Neil`, decomposed `José`, `A. B.` | Empty or whitespace-only text, `123`, control characters, `Alice@`, `None` |
+| IDs | Both group IDs, `S001`, `s001`, and ` s001 ` | Blank text, `S@001`, `S 001`, `-S001`, `S001-`, `S--001`, non-ASCII letters, `None` |
+
+- Terminal tests corrected an invalid name and ID, retried nonnumeric and out-of-range marks, rejected a duplicate `s001` after registering `S001`, and cancelled at each registration stage. The list contained only the accepted record. The same session produced identical results with assertions disabled under `python -O`.
+- Twelve isolated calls triggered the expected `AssertionError` messages for contract violations. They covered empty and nonnumeric averages, zero and negative maxima, invalid constructor data, invalid grading percentages, and both calculation postconditions. Valid calculations returned a total of 255 and a class average of 70.
+- The three-student session matched Week 6 (`3f8fe22`) across all seven report options after removing the new registration guidance. It showed a 70.00% class average, 2 passes, 1 failure, and the ranking S001, S002, S003. The class gaps were +15.00, +5.00, and −20.00 percentage points.
+- All 18 grade and GPA cutoff and endpoint checks matched Week 6. Student method results, the pass boundary, marks copies, strongest and weakest ties, competition ranking, and above, below, and equal class comparisons passed. All seven report classes matched Week 6 and `Report` remained abstract.
+- All nine modules imported independently with closed input and empty output. The import graph was acyclic. Empty-class requests, unknown IDs, invalid menu choices, same-student comparisons, and normal exit were also exercised.
 
 ## Week 6 verification
 
@@ -291,6 +347,6 @@ The other seven cases each displayed `Invalid marks. Enter a number from 0 to 10
 ## Known limitations
 
 - Student records are held in memory and discarded when the program ends.
-- Names and IDs accept blank text. IDs are matched exactly and case-sensitively after trimming surrounding whitespace.
+- The project ID format checks syntax and uniqueness within the current session. It has no connection to university enrollment records.
 - GPA is mapped from the overall percentage without credit-hour weighting.
 - Two close percentages can display the same value while receiving different ranks.

@@ -1,9 +1,8 @@
 """Coordinate the Student Performance Analyzer terminal application."""
 
-# Week 6 (v0.6)
+# Week 7 (v0.7)
 
-from config import MAXIMUM_SUBJECT_MARKS
-from input_handler import get_marks, get_student_details
+from input_handler import CANCEL_COMMAND, get_marks, get_student_details
 from reports import (
     ClassReport,
     ComparisonReport,
@@ -15,10 +14,14 @@ from reports import (
     display_report,
 )
 from student import Student
-from validation import validate_marks
+from validation import normalize_student_id, validate_student_id
 
 
 def find_student(students, student_id):
+    if not validate_student_id(student_id):
+        return None
+
+    student_id = normalize_student_id(student_id)
     for student in students:
         if student.get_student_id() == student_id:
             return student
@@ -34,17 +37,20 @@ def select_student(students, prompt):
 
 
 def add_student(students):
-    student_name, student_id = get_student_details()
+    print(f"\nType {CANCEL_COMMAND} at any registration prompt to return to the menu.")
+    student_details = get_student_details()
+    if student_details is None:
+        print("\nRegistration cancelled.")
+        return
+
+    student_name, student_id = student_details
     if find_student(students, student_id) is not None:
         print(f"\nStudent ID '{student_id}' already exists.")
         return
 
     marks = get_marks()
-    if not validate_marks(marks):
-        print(
-            f"\nInvalid marks. Enter a number from 0 to {MAXIMUM_SUBJECT_MARKS} "
-            "for each subject."
-        )
+    if marks is None:
+        print("\nRegistration cancelled.")
         return
 
     students.append(Student(student_id, student_name, marks))
