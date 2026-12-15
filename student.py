@@ -2,10 +2,11 @@
 
 import calculations
 import grading
-from config import MAXIMUM_TOTAL_MARKS, PASS_MARK, SUBJECTS
+from config import MAXIMUM_SUBJECT_MARKS, MAXIMUM_TOTAL_MARKS, PASS_MARK, SUBJECTS
+from exceptions import InvalidStudentDataError
 from validation import (
     normalize_student_id,
-    validate_marks,
+    validate_mark,
     validate_student_id,
     validate_student_name,
 )
@@ -15,10 +16,24 @@ class Student:
     """Store one student's details and provide operations on their results."""
 
     def __init__(self, student_id, name, marks):
-        """Require a valid ID, a valid name, and one valid mark per subject in order."""
-        assert validate_student_id(student_id), "Student requires a valid ID."
-        assert validate_student_name(name), "Student requires a valid name."
-        assert validate_marks(marks), "Student requires valid marks for every subject."
+        """Create a student, or raise InvalidStudentDataError for invalid arguments."""
+        if not validate_student_id(student_id):
+            raise InvalidStudentDataError(
+                "Student ID must use ASCII letters, digits, and single internal hyphens."
+            )
+        if not validate_student_name(name):
+            raise InvalidStudentDataError(
+                "Student name must contain a letter and use valid name characters."
+            )
+        if not isinstance(marks, (list, tuple)):
+            raise InvalidStudentDataError("Student marks must be supplied as a list or tuple.")
+        if len(marks) != len(SUBJECTS):
+            raise InvalidStudentDataError(f"Expected {len(SUBJECTS)} marks, one for each subject.")
+        for subject, mark in zip(SUBJECTS, marks):
+            if not validate_mark(mark):
+                raise InvalidStudentDataError(
+                    f"{subject} mark must be a number from 0 to {MAXIMUM_SUBJECT_MARKS}."
+                )
 
         self._student_id = normalize_student_id(student_id)
         self._name = name

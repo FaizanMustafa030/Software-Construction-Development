@@ -5,9 +5,10 @@ from config import GRADING_SCALE
 
 def _lookup_grade_and_gpa(percentage):
     """Return the grade and GPA from the first matching row in the scale."""
-    assert type(percentage) in (int, float) and 0 <= percentage <= 100, (
-        "Grade and GPA require a numeric percentage from 0 to 100."
-    )
+    if type(percentage) not in (int, float):
+        raise TypeError("Percentage must be an integer or float.")
+    if not 0 <= percentage <= 100:
+        raise ValueError("Percentage must be finite and between 0 and 100.")
     for minimum_percentage, grade, gpa in GRADING_SCALE:
         if minimum_percentage is None or percentage >= minimum_percentage:
             return grade, gpa

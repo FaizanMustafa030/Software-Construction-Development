@@ -1,7 +1,8 @@
 """Coordinate the Student Performance Analyzer terminal application."""
 
-# Week 7 (v0.7)
+# Week 8 (v0.8)
 
+from exceptions import DuplicateStudentError, InvalidStudentDataError, StudentNotFoundError
 from input_handler import CANCEL_COMMAND, get_marks, get_student_details
 from reports import (
     ClassReport,
@@ -18,6 +19,7 @@ from validation import normalize_student_id, validate_student_id
 
 
 def find_student(students, student_id):
+    """Return a matching student, or None for an optional lookup."""
     if not validate_student_id(student_id):
         return None
 
@@ -28,11 +30,38 @@ def find_student(students, student_id):
     return None
 
 
-def select_student(students, prompt):
-    student_id = input(prompt).strip()
+def require_student(students, student_id):
+    """Return a matching student or raise StudentNotFoundError."""
     student = find_student(students, student_id)
     if student is None:
-        print(f"\nStudent ID '{student_id}' was not found.")
+        raise StudentNotFoundError(
+            f"Student ID '{student_id}' was not found. Use option 3 to check registered IDs."
+        )
+    return student
+
+
+def select_student(students, prompt):
+    student_id = input(prompt).strip()
+    try:
+        return require_student(students, student_id)
+    except StudentNotFoundError as error:
+        print(f"\n{error}")
+        return None
+
+
+def _require_available_student_id(students, student_id):
+    existing_student = find_student(students, student_id)
+    if existing_student is not None:
+        raise DuplicateStudentError(
+            f"Student ID '{existing_student.get_student_id()}' already exists. Use a different ID."
+        )
+
+
+def register_student(students, student_id, student_name, marks):
+    """Add a fully constructed student and return it to the caller."""
+    _require_available_student_id(students, student_id)
+    student = Student(student_id, student_name, marks)
+    students.append(student)
     return student
 
 
@@ -44,17 +73,19 @@ def add_student(students):
         return
 
     student_name, student_id = student_details
-    if find_student(students, student_id) is not None:
-        print(f"\nStudent ID '{student_id}' already exists.")
+    try:
+        # Give duplicate feedback before asking for marks. Registration also checks uniqueness.
+        _require_available_student_id(students, student_id)
+        marks = get_marks()
+        if marks is None:
+            print("\nRegistration cancelled.")
+            return
+        student = register_student(students, student_id, student_name, marks)
+    except (DuplicateStudentError, InvalidStudentDataError) as error:
+        print(f"\n{error}")
         return
 
-    marks = get_marks()
-    if marks is None:
-        print("\nRegistration cancelled.")
-        return
-
-    students.append(Student(student_id, student_name, marks))
-    print(f"\nStudent '{student_id}' added successfully.")
+    print(f"\nStudent '{student.get_student_id()}' added successfully.")
 
 
 def view_student_result(students):
@@ -148,5 +179,18 @@ def main():
             view_student_class_comparison(students)
 
 
+def run_application():
+    """Run the terminal session and return its process exit status."""
+    try:
+        main()
+    except EOFError:
+        print("\nInput ended. Exiting.")
+        return 1
+    except KeyboardInterrupt:
+        print("\nInterrupted by Ctrl+C. Exiting.")
+        return 130
+    return 0
+
+
 if __name__ == "__main__":
-    main()
+    raise SystemExit(run_application())

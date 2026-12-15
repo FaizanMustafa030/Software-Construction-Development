@@ -52,7 +52,12 @@ def get_marks():
                 )
                 continue
 
-            mark = float(mark_text)
+            try:
+                mark = float(mark_text)
+            except ValueError:
+                print(f"Could not convert the {subject} mark. Enter a whole number or decimal.")
+                continue
+
             if validate_mark(mark):
                 marks.append(mark)
                 break

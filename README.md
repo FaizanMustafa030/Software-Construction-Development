@@ -7,9 +7,8 @@ Student Performance Analyzer is a Python terminal application that calculates re
 - **Course** — Software Construction and Development
 - **University** — Superior University Gold Campus
 - **Instructor** — Mr. Muhammad Qasim
-- **Current version** — Week 7 (v0.7)
-- **Week 7 topic** — Defensive Programming and Input Validation
-- **Reference** — *Code Complete*, 2nd Edition, Chapter 8
+- **Current version** — Week 8 (v0.8)
+- **Week 8 topic** — Exception and Error Handling
 
 ## Group members
 
@@ -24,6 +23,7 @@ Student Performance Analyzer is a Python terminal application that calculates re
 - Accepts marks from 0 to 100 for Python, Database, and Software Engineering.
 - Retries invalid names, IDs, and individual marks. Registration can be cancelled from any prompt.
 - Stores IDs in uppercase and uses case-insensitive lookup and duplicate detection.
+- Returns recoverable registration and lookup errors to the menu and exits cleanly on EOF or Ctrl+C.
 - Shows each subject mark, the total out of 300, the average, and the percentage.
 - Adds a letter grade and GPA based on the overall percentage. Numeric results are displayed to two decimal places.
 - Lists students and shows their strongest and weakest subjects and subject-level pass status.
@@ -101,21 +101,23 @@ Student-Performance-Analyzer/
 ├── reports.py
 ├── student.py
 ├── analysis.py
+├── exceptions.py
 ├── README.md
 └── .gitignore
 ```
 
 | Module | Responsibility | Direct imports |
 | --- | --- | --- |
-| `main.py` | Runs the menu, coordinates registration and normalized ID lookup, and selects reports. | `input_handler`, `reports`, `student`, `validation` |
+| `main.py` | Runs the menu, coordinates registration and lookup, and handles recoverable workflow errors and interruptions. | `exceptions`, `input_handler`, `reports`, `student`, `validation` |
 | `config.py` | Defines the subjects, mark limits, provisional grading scale, and subject pass mark. | None |
 | `calculations.py` | Calculates totals, averages, and percentages with reusable arithmetic contracts. | `collections.abc`, `math` (standard library) |
 | `grading.py` | Checks the percentage contract and maps the value to a letter grade and GPA through one private lookup. | `config` |
 | `input_handler.py` | Validates registration input, retries invalid fields, and handles cancellation. | `config`, `validation` |
 | `validation.py` | Checks the range, type, presence, and format of student data and normalizes valid IDs. | `unicodedata` (standard library), `config` |
 | `reports.py` | Defines the `Report` interface and its concrete generators. `display_report()` prints the returned text. | `abc` (standard library), `analysis`, `config` |
-| `student.py` | Checks construction preconditions, copies marks, and provides methods for academic results. | `calculations`, `config`, `grading`, `validation` |
+| `student.py` | Validates construction arguments, copies marks, and provides methods for academic results. | `calculations`, `config`, `exceptions`, `grading`, `validation` |
 | `analysis.py` | Returns class averages, highest and lowest performers, competition rankings, and student or class comparison data. | `calculations` |
+| `exceptions.py` | Defines recoverable error types shared by registration and lookup. | None |
 
 ## Week 4 software construction concepts
 
@@ -189,6 +191,8 @@ A `StudentReport` is a `Report` through inheritance. It has a `Student` through 
 
 ## Week 7 defensive programming
 
+The Week 7 reference was *Code Complete*, 2nd Edition, Chapter 8.
+
 Validation checks external input before the application creates a `Student`. Each rejected entry gets feedback at the prompt it came from. Registration appends the record only after the details and all three marks are accepted and the ID is available.
 
 | Dimension | Rule applied |
@@ -217,7 +221,7 @@ student_id = normalize_student_id(student_id)
 - `calculate_total()` expects an iterable of finite integers or floats. `calculate_average()` also requires a nonempty numeric collection, and its result must lie between the smallest and largest input values within floating-point tolerance. The same average function works for subject marks and class percentages.
 - `calculate_percentage()` expects a finite total and a positive finite maximum. `Student.calculate_percentage()` checks the student-specific postcondition of 0 to 100. The grading functions require an input within that same interval.
 
-These assertions illustrate a constructor precondition and a percentage postcondition.
+Week 7 used the first assertion below for a constructor precondition. The percentage postcondition in the second line still checks an internal calculation invariant.
 
 ```python
 assert validate_marks(marks), "Student requires valid marks for every subject."
@@ -225,6 +229,56 @@ assert 0 <= percentage <= 100, "Student percentage must be between 0 and 100."
 ```
 
 Input validation uses ordinary conditions to reject data and guide the user. Assertions signal programming defects in internal calls. Python can disable assertions with `-O`, and the menu still applies the same input checks in that mode.
+
+## Week 8 exception and error handling
+
+Week 7 used constructor assertions for invalid arguments and returned `None` during optional lookup. Week 8 keeps optional lookup and adds a required lookup that raises an exception. The `Student` constructor now uses explicit data errors that remain active under `python -O`.
+
+```text
+Exception
+└── StudentAnalyzerError
+    ├── InvalidStudentDataError
+    ├── DuplicateStudentError
+    └── StudentNotFoundError
+```
+
+| Exception | Where it is raised | Where it is handled |
+| --- | --- | --- |
+| `InvalidStudentDataError` | `Student` rejects invalid names, IDs, or marks. | It propagates through `register_student()` to `add_student()`, which prints the reason and returns to the menu. |
+| `DuplicateStudentError` | The availability check detects an existing normalized ID before marks are requested and at the registration operation. | `add_student()` prints the duplicate ID message and returns to the menu. |
+| `StudentNotFoundError` | `require_student()` fails to find a requested ID. | `select_student()` prints the reason and suggests option 3 to check registered IDs. |
+| `TypeError` | Calculation and grading functions reject unsupported types, including Boolean numeric arguments. | The caller receives the error. |
+| `ValueError` | Calculation and grading reject invalid numeric values. `float()` can also signal conversion failure. | Calculation and grading errors propagate to the caller. `get_marks()` catches a conversion failure and retries that subject. |
+| `EOFError`, `KeyboardInterrupt` | Terminal input ends or the session is interrupted. | `run_application()` ends the session and returns its exit status. |
+
+The operation that detects invalid data raises a specific error. The workflow that can recover handles it. Registration appends a record after successful construction, so a propagated constructor error leaves the existing records intact.
+
+```python
+if len(marks) != len(SUBJECTS):
+    raise InvalidStudentDataError(f"Expected {len(SUBJECTS)} marks, one for each subject.")
+```
+
+Ordinary format checks still reject unsupported mark text before conversion. The narrow conversion handler covers a `ValueError` that occurs after that check. A long digit string that converts to infinity is rejected by the existing range check.
+
+```python
+try:
+    mark = float(mark_text)
+except ValueError:
+    print(f"Could not convert the {subject} mark. Enter a whole number or decimal.")
+    continue
+```
+
+The required lookup raises on failure, and the selection workflow handles that one exception.
+
+```python
+try:
+    return require_student(students, student_id)
+except StudentNotFoundError as error:
+    print(f"\n{error}")
+    return None
+```
+
+Calculation contracts accept finite integer or floating-point values. An average also requires a nonempty collection, and a percentage requires a positive maximum. Grading accepts finite percentages from 0 to 100. Assertions still check the computed mean and the student's percentage as internal postconditions. The application holds records in memory and owns no file or connection that would require cleanup in a `finally` block.
 
 ## Provisional grading scale
 
@@ -268,9 +322,24 @@ python main.py
 
 Enter unsigned whole numbers or use a decimal point for fractional marks. An invalid value repeats its field prompt. Type `/cancel` at any name, ID, or mark prompt during registration to return to the menu and discard the incomplete record. The command accepts surrounding whitespace and either letter case. A duplicate ID returns to the menu before marks are requested.
 
+| How the application ends | Message | Exit status |
+| --- | --- | ---: |
+| Option `0` | `Goodbye.` | 0 |
+| End of input (EOF) | `Input ended. Exiting.` | 1 |
+| Ctrl+C | `Interrupted by Ctrl+C. Exiting.` | 130 |
+
 Class averages use the students' overall percentages. Comparisons and rankings use percentages before rounding for display. Equal percentages share a competition rank, so a class with two students tied for first has ranks `1, 1, 3`.
 
 Option 8 uses the full session class, including the selected student. A positive gap means above average, a negative gap means below average, and zero means equal. For an empty collection, `compare_student_with_class()` returns the student's percentage followed by `None` for the average and the gap.
+
+## Week 8 verification
+
+- All 47 exact exception-type and message checks passed in regular Python and again under `python -O`. They covered the custom errors, constructor and registration contracts, invalid calculation types and values, and invalid grading percentages. The terminal validation and recovery session produced identical output in both modes.
+- Invalid names, IDs, marks, and menu choices recovered. Duplicate and unknown IDs showed their error messages. Cancelled registration, same-student comparisons, and empty-class requests left valid records intact.
+- A temporary test forced `float()` to raise `ValueError` on mark text that passed the format check. The affected subject retried, the accepted fields stayed intact, and a second registration could cancel after the same failure. A 400-digit input that converted to infinity was rejected by the range check.
+- Real EOF at the menu and mid-registration exited with status `1`. A controlled `KeyboardInterrupt` during marks entry exited with status `130`. Both printed a short message without a traceback or partial record. Option `0` exited with status `0`.
+- The sample session matched committed Week 7 (`b66ce35`) output exactly across all seven reports. It displayed a 70.00% class average, S001 highest, S003 lowest, 2 passes, 1 failure, ranks S001, S002, S003, and gaps of +15.00, +5.00, and −20.00 percentage points. All 18 grade and GPA boundaries and endpoints, mark limits, tied rankings, and marks copying also passed.
+- All seven report subclasses generated text without interactive side effects or record changes, and `Report` remained abstract. All ten modules imported independently with closed input and empty output. The import graph was acyclic.
 
 ## Week 7 verification
 
