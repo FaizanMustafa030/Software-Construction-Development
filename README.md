@@ -7,9 +7,8 @@ Student Performance Analyzer is a Python terminal application that calculates re
 - **Course** — Software Construction and Development
 - **University** — Superior University Gold Campus
 - **Instructor** — Mr. Muhammad Qasim
-- **Current version** — Week 5 (v0.5)
-- **Week 5 topic** — Classes and Objects
-- **Reference** — *Code Complete*, 2nd Edition, Chapter 6, “Working Classes”
+- **Current version** — Week 6 (v0.6)
+- **Week 6 topic** — Abstraction and Polymorphism
 
 ## Group members
 
@@ -27,6 +26,7 @@ Student Performance Analyzer is a Python terminal application that calculates re
 - Adds a letter grade and GPA based on the overall percentage. Numeric results are displayed to two decimal places.
 - Lists students and shows their strongest and weakest subjects and subject-level pass status.
 - Compares two students, calculates the class average, identifies all highest and lowest performers, and ranks the class.
+- Shows class pass and fail counts, a result summary for each student, and each selected student's position relative to the class average.
 
 ## Week 2 software construction concepts
 
@@ -103,17 +103,17 @@ Student-Performance-Analyzer/
 └── .gitignore
 ```
 
-| Module | Responsibility | Direct project imports |
+| Module | Responsibility | Direct imports |
 | --- | --- | --- |
-| `main.py` | Runs the menu, manages the current student list, and coordinates requests and reports. | `analysis`, `config`, `input_handler`, `reports`, `student`, `validation` |
+| `main.py` | Runs the menu, manages the current student list, and selects reports. | `config`, `input_handler`, `reports`, `student`, `validation` |
 | `config.py` | Defines the subjects, mark limits, provisional grading scale, and subject pass mark. | None |
 | `calculations.py` | Returns the total, average, and percentage from the supplied values. | None |
 | `grading.py` | Maps the overall percentage to a letter grade and GPA through one private lookup. | `config` |
 | `input_handler.py` | Reads the student's name, ID, and marks. Stores `None` for a malformed mark. | `config` |
 | `validation.py` | Uses guard clauses to check the mark count, numeric type, and range. | `config` |
-| `reports.py` | Formats and prints individual results, comparisons, and class reports. | `config` |
+| `reports.py` | Defines the `Report` interface and its concrete generators. `display_report()` prints the returned text. | `abc` (standard library), `analysis`, `config` |
 | `student.py` | Stores one student's state and provides methods for their academic results. | `calculations`, `config`, `grading` |
-| `analysis.py` | Returns class averages, highest and lowest performers, competition rankings, and comparison data. | `calculations` |
+| `analysis.py` | Returns class averages, highest and lowest performers, competition rankings, and student or class comparison data. | `calculations` |
 
 ## Week 4 software construction concepts
 
@@ -125,6 +125,8 @@ Week 4 covered Modularity and Separation of Concerns and used *Code Complete*, 2
 - `main.py` explicitly imports the functions it calls and uses the entry-point guard to start the workflow. The dependency direction keeps imports acyclic and allows each supporting module to be imported independently.
 
 ## Week 5 software construction concepts
+
+Week 5 covered Classes and Objects and used *Code Complete*, 2nd Edition, Chapter 6, “Working Classes”.
 
 The `Student` class represents one student's academic record. The constructor `__init__(self, student_id, name, marks)` receives a list of marks in subject order that has already passed `validate_marks()`. It stores `_student_id`, `_name`, and its own copy of `_marks` on `self`, the particular object on which a method is called. The leading underscores mark these attributes as internal by convention.
 
@@ -154,6 +156,34 @@ print(second.get_marks())  # [85, 90, 80]
 ```
 
 The menu manages the list of objects. Student methods handle individual results, analysis functions return class data, and report functions present the results in the terminal.
+
+## Week 6 software construction concepts
+
+`Report` is an abstract base class built on Python's `ABC`. Its public `generate()` method defines the behavior every report provides. A caller can request a formatted string through the same interface for any report. Generation is read-only, and terminal input and output belong to the caller.
+
+```text
+Report (abstract)
+├── StudentReport
+├── StudentListReport
+├── StudentAnalysisReport
+├── ClassReport
+├── ComparisonReport
+├── RankingReport
+└── StudentClassComparisonReport
+```
+
+Each subclass inherits the public interface and overrides `generate()` for its own view. `StudentReport.generate()` builds a marks table and an individual result. `RankingReport.generate()` uses `rank_students()` to build competition rankings. The loop below demonstrates runtime polymorphism. `display_report()` calls the same method on each object, and Python selects the override belonging to that object's class.
+
+```python
+from reports import ClassReport, StudentReport, display_report
+from student import Student
+
+student = Student("S001", "Sample Student A", [85, 90, 80])
+for report in (StudentReport(student), ClassReport([student])):
+    display_report(report)
+```
+
+A `StudentReport` is a `Report` through inheritance. It has a `Student` through composition because the constructor receives and stores that student. Collection reports make a shallow copy of the supplied collection and read the shared `Student` objects through their public methods. This keeps formatting in the report module, academic results in the student and analysis modules, and menu decisions in `main.py`.
 
 ## Provisional grading scale
 
@@ -189,14 +219,33 @@ python main.py
 | 2 | View one student's detailed result by ID. |
 | 3 | List all students with their overall percentages. |
 | 4 | View a student's strongest and weakest subjects and pass status by ID. |
-| 5 | Compare two different IDs and show the percentage-point gap. |
-| 6 | View the class average and all highest and lowest performers. |
+| 5 | Compare two different students' percentages, grades, and GPAs. |
+| 6 | View the class average, high and low performers, pass and fail counts, and a summary for every student. |
 | 7 | View student rankings from highest to lowest. |
+| 8 | Compare a student's percentage with the class average and show the signed gap. |
 | 0 | Exit the application. |
 
 Enter whole numbers or use a decimal point for fractional marks. An invalid mark returns you to the menu so you can try adding the student again.
 
 Class averages use the students' overall percentages. Comparisons and rankings use percentages before rounding for display. Equal percentages share a competition rank, so a class with two students tied for first has ranks `1, 1, 3`.
+
+Option 8 uses the full session class, including the selected student. A positive gap means above average, a negative gap means below average, and zero means equal. For an empty collection, `compare_student_with_class()` returns the student's percentage followed by `None` for the average and the gap.
+
+## Week 6 verification
+
+The terminal reported a **70.00%** class average for the three sample students, with **3 students**, **2 passed**, and **1 failed**. S001 was highest, S003 was lowest, and the ranking was S001, S002, S003. The class report included all three individual summaries. Comparing S002 with S001 showed both grades and GPAs and a **10.00 percentage-point** lead for S001.
+
+| Student and class | Student percentage | Class average | Gap in percentage points | Position |
+| --- | ---: | ---: | ---: | --- |
+| S001 in the sample class | 85.00% | 70.00% | +15.00 | Above |
+| S002 in the sample class | 75.00% | 70.00% | +5.00 | Above |
+| S003 in the sample class | 50.00% | 70.00% | -20.00 | Below |
+| S002 in a class of one | 75.00% | 75.00% | +0.00 | Equal |
+
+- Python rejected `Report()` with a `TypeError`. All seven concrete classes overrode `generate()`, returned strings with `input()` disabled and empty stdout and stderr, and worked through the same `display_report()` function. Student records and list order stayed intact. Reordering and extending a supplied list left the four collection reports' outputs intact.
+- The existing menu workflow matched Week 5 (`72a8487`) after accounting for renamed option 6 and added option 8. Individual results, student analysis, the student list, and tied rankings matched the previous report text. All 18 grade and GPA boundary and endpoint checks matched Week 5, and the marks copy test retained `[85, 90, 80]`.
+- Tied percentages displayed a tie and produced ranks `1, 1, 3`. Empty class requests, unknown and duplicate IDs, invalid marks and menu choices, and same-student comparisons returned to the menu with feedback. Option `0` exited with status `0`.
+- All nine modules imported in fresh Python processes with closed input and empty output. The project import graph was acyclic.
 
 ## Week 5 verification
 

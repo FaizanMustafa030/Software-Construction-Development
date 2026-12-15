@@ -65,3 +65,14 @@ def compare_students(first_student, second_student):
         higher_performer = second_student
 
     return first_percentage, second_percentage, gap, higher_performer
+
+
+def compare_student_with_class(student, students):
+    """Return the student's percentage, class average, and signed difference."""
+    student_percentage = student.calculate_percentage()
+    class_average = calculate_class_average(students)
+    if class_average is None:
+        return student_percentage, None, None
+
+    difference = student_percentage - class_average
+    return student_percentage, class_average, difference

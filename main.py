@@ -1,23 +1,18 @@
 """Coordinate the Student Performance Analyzer terminal application."""
 
-# Week 5 (v0.5)
+# Week 6 (v0.6)
 
-from analysis import (
-    calculate_class_average,
-    compare_students,
-    find_highest_performing_students,
-    find_lowest_performing_students,
-    rank_students,
-)
 from config import MAXIMUM_SUBJECT_MARKS
 from input_handler import get_marks, get_student_details
 from reports import (
-    display_all_students,
-    display_class_performance,
-    display_result,
-    display_student_analysis,
-    display_student_comparison,
-    display_student_ranking,
+    ClassReport,
+    ComparisonReport,
+    RankingReport,
+    StudentAnalysisReport,
+    StudentClassComparisonReport,
+    StudentListReport,
+    StudentReport,
+    display_report,
 )
 from student import Student
 from validation import validate_marks
@@ -59,13 +54,13 @@ def add_student(students):
 def view_student_result(students):
     student = select_student(students, "Enter student ID: ")
     if student is not None:
-        display_result(student)
+        display_report(StudentReport(student))
 
 
 def view_student_analysis(students):
     student = select_student(students, "Enter student ID: ")
     if student is not None:
-        display_student_analysis(student)
+        display_report(StudentAnalysisReport(student))
 
 
 def view_student_comparison(students):
@@ -81,8 +76,13 @@ def view_student_comparison(students):
         print("\nChoose two different students to compare.")
         return
 
-    comparison = compare_students(first_student, second_student)
-    display_student_comparison(first_student, second_student, comparison)
+    display_report(ComparisonReport(first_student, second_student))
+
+
+def view_student_class_comparison(students):
+    student = select_student(students, "Enter student ID: ")
+    if student is not None:
+        display_report(StudentClassComparisonReport(student, students))
 
 
 def display_menu():
@@ -92,8 +92,9 @@ def display_menu():
         "3. View all students\n"
         "4. View student performance analysis\n"
         "5. Compare two students\n"
-        "6. View class performance\n"
+        "6. View class performance report\n"
         "7. View student ranking\n"
+        "8. Compare student with class average\n"
         "0. Exit"
     )
 
@@ -117,8 +118,8 @@ def main():
             add_student(students)
             continue
 
-        if choice not in ("2", "3", "4", "5", "6", "7"):
-            print("\nInvalid menu choice. Choose a number from 0 to 7.")
+        if choice not in ("2", "3", "4", "5", "6", "7", "8"):
+            print("\nInvalid menu choice. Choose a number from 0 to 8.")
             continue
 
         if not students:
@@ -128,19 +129,17 @@ def main():
         if choice == "2":
             view_student_result(students)
         elif choice == "3":
-            display_all_students(students)
+            display_report(StudentListReport(students))
         elif choice == "4":
             view_student_analysis(students)
         elif choice == "5":
             view_student_comparison(students)
         elif choice == "6":
-            display_class_performance(
-                calculate_class_average(students),
-                find_highest_performing_students(students),
-                find_lowest_performing_students(students),
-            )
+            display_report(ClassReport(students))
         elif choice == "7":
-            display_student_ranking(rank_students(students))
+            display_report(RankingReport(students))
+        elif choice == "8":
+            view_student_class_comparison(students)
 
 
 if __name__ == "__main__":
